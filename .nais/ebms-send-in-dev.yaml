@@ -74,6 +74,10 @@ spec:
   envFrom:
     - configmap: ebms-send-in
   env:
+    - name: HELSEMELDING_MESSAGES_ENDPOINT
+      value: https://helsemelding-inbound-message-service.intern.dev.nav.no/api/v1/messages
+    - name: HELSEMELDING_SCOPE
+      value: api://dev-gcp.helsemelding.inbound-message-service/.default
     - name: FRIKORT_URL
       value: https://frikorttjenester.intern.dev.nav.no/api/ekstern/frikortmengdesporring
     - name: EMOTTAK_LOGGING_LEVEL

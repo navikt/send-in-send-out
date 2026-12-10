@@ -13,6 +13,7 @@ data class Config(
     val eventLogging: EventLogging,
     val clusterName: ClusterName,
     val frikorttjenester: FrikortTjenester,
+    val helsemelding: HelsemeldingConfig,
     val trekkOpplysningMq: MqConfig,
     val syfoMq: MqConfig,
     val paleMq: MqConfig,
@@ -47,6 +48,14 @@ data class FrikortTjenester(
     val harBorgerEgenandelFritakEndpoint: Url,
     val pingEndpoint: Url
 )
+
+data class HelsemeldingConfig(val endpoint: Url, val scope: AppScope) {
+    init {
+        require(endpoint.value.isBlank() == scope.value.isBlank()) {
+            "Helsemelding endpoint and Entra ID scope must be configured together"
+        }
+    }
+}
 
 data class MqConfig(
     val hostname: Host,

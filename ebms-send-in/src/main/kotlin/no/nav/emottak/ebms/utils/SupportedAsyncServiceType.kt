@@ -4,6 +4,11 @@ internal enum class SupportedAsyncServiceType(val service: String) {
     Trekkopplysning("Trekkopplysning"),
     Sykmelding("Sykmelding"),
     Legemelding("Legemelding"),
+    DialogmoteInnkalling("DialogmoteInnkalling"),
+    ForesporselFraSaksbehandler("ForesporselFraSaksbehandler"),
+    HenvendelseFraLege("HenvendelseFraLege"),
+    HenvendelseFraSaksbehandler("HenvendelseFraSaksbehandler"),
+    Oppfolgingsplan("Oppfolgingsplan"),
     Unsupported("Unsupported");
 
     companion object {
