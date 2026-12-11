@@ -18,6 +18,7 @@ import no.nav.emottak.auth.AZURE_AD_AUTH
 import no.nav.emottak.ebms.service.FagmeldingService
 import no.nav.emottak.ebms.service.UnsupportedAsyncServiceException
 import no.nav.emottak.ebms.utils.receiveEither
+import no.nav.emottak.helsemelding.HelsemeldingClient
 import no.nav.emottak.legemelding.LegeMeldingService
 import no.nav.emottak.log
 import no.nav.emottak.sykmelding.SyfoMeldingService
@@ -32,7 +33,8 @@ fun Route.fagmeldingRoutes(
     eventRegistrationService: EventRegistrationService,
     trekkopplysningService: TrekkopplysningService,
     syfoMeldingService: SyfoMeldingService,
-    legeMeldingService: LegeMeldingService
+    legeMeldingService: LegeMeldingService,
+    helsemeldingClient: HelsemeldingClient?
 ) {
     authenticate(AZURE_AD_AUTH) {
         post("/fagmelding/synkron") {
@@ -76,7 +78,8 @@ fun Route.fagmeldingRoutes(
                     eventRegistrationService,
                     trekkopplysningService,
                     syfoMeldingService,
-                    legeMeldingService
+                    legeMeldingService,
+                    helsemeldingClient
                 ).fold(
                     { error ->
                         log.error("EbmsInPayload ${sendInRequest.payloadId} async forwarding failed", error)

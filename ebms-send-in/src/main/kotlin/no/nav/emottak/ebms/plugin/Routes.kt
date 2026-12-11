@@ -6,6 +6,7 @@ import io.micrometer.prometheusmetrics.PrometheusMeterRegistry
 import no.nav.emottak.ebms.route.fagmeldingRoutes
 import no.nav.emottak.ebms.route.healthcheckRoutes
 import no.nav.emottak.ebms.route.verifyMq
+import no.nav.emottak.helsemelding.HelsemeldingClient
 import no.nav.emottak.legemelding.LegeMeldingService
 import no.nav.emottak.sykmelding.SyfoMeldingService
 import no.nav.emottak.trekkopplysning.TrekkopplysningService
@@ -17,13 +18,14 @@ fun Application.configureRoutes(
     eventRegistrationService: EventRegistrationService,
     trekkopplysningService: TrekkopplysningService,
     syfoMeldingService: SyfoMeldingService,
-    legeMeldingService: LegeMeldingService
+    legeMeldingService: LegeMeldingService,
+    helsemeldingClient: HelsemeldingClient?
 ) {
     routing {
         if (!isProdEnv()) {
             verifyMq(trekkopplysningService, syfoMeldingService, legeMeldingService)
         }
-        fagmeldingRoutes(prometheusMeterRegistry, eventRegistrationService, trekkopplysningService, syfoMeldingService, legeMeldingService)
+        fagmeldingRoutes(prometheusMeterRegistry, eventRegistrationService, trekkopplysningService, syfoMeldingService, legeMeldingService, helsemeldingClient)
         healthcheckRoutes(prometheusMeterRegistry)
     }
 }
