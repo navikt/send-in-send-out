@@ -54,7 +54,7 @@ object FagmeldingResponseService {
                     "Sykmelder"
                 SupportedAsyncServiceType.Legemelding ->
                     "Lege"
-                SupportedAsyncServiceType.Unsupported ->
+                else ->
                     throw NotImplementedError(
                         "Service: ${fellesFormatResponse.mottakenhetBlokk.ebService} is not implemented"
                     )
@@ -79,7 +79,7 @@ object FagmeldingResponseService {
                 } else {
                     apprecLegemeldingMarshaller
                 }
-            SupportedAsyncServiceType.Unsupported -> FellesFormatXmlMarshaller
+            else -> FellesFormatXmlMarshaller
         }
 
         val response = SendInResponse(

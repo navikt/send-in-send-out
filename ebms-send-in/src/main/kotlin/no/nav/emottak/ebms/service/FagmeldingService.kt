@@ -23,6 +23,7 @@ import no.nav.emottak.frikort.rest.postHarBorgerEgenandelfritak
 import no.nav.emottak.frikort.rest.postHarBorgerFrikort
 import no.nav.emottak.frikort.rest.toFrikortsporringRequest
 import no.nav.emottak.frikort.rest.toMsgHead
+import no.nav.emottak.helsemelding.HelsemeldingClient
 import no.nav.emottak.legemelding.LegeMeldingService
 import no.nav.emottak.sykmelding.SyfoMeldingService
 import no.nav.emottak.trekkopplysning.TrekkopplysningService
@@ -98,13 +99,14 @@ object FagmeldingService {
         )
     }
 
-    fun processRequestAsynchronously(
+    suspend fun processRequestAsynchronously(
         sendInRequest: SendInRequest,
         meterRegistry: MeterRegistry,
         eventRegistrationService: EventRegistrationService,
         trekkopplysningService: TrekkopplysningService,
         syfoMeldingService: SyfoMeldingService,
-        legeMeldingService: LegeMeldingService
+        legeMeldingService: LegeMeldingService,
+        helsemeldingClient: HelsemeldingClient?
     ): Either<Throwable, Unit> = either {
         when (sendInRequest.addressing.service.toSupportedAsyncService()) {
             SupportedAsyncServiceType.Trekkopplysning ->
@@ -125,6 +127,19 @@ object FagmeldingService {
                     sendLegemelding(sendInRequest, legeMeldingService, eventRegistrationService)
                     eventRegistrationService.registerMessageSentToFagsystem(sendInRequest, legeMeldingService.queue)
                 }
+            SupportedAsyncServiceType.DialogmoteInnkalling,
+            SupportedAsyncServiceType.ForesporselFraSaksbehandler,
+            SupportedAsyncServiceType.HenvendelseFraLege,
+            SupportedAsyncServiceType.HenvendelseFraSaksbehandler,
+            SupportedAsyncServiceType.Oppfolgingsplan -> {
+                val client = helsemeldingClient ?: raise(
+                    UnsupportedAsyncServiceException("Helsemelding forwarding is not configured")
+                )
+                timed(meterRegistry, sendInRequest.addressing.service) {
+                    Either.catch { client.send(sendInRequest.payload) }.bind()
+                    eventRegistrationService.registerMessageSentToFagsystem(sendInRequest, "helsemelding-inbound-message-service")
+                }
+            }
             SupportedAsyncServiceType.Unsupported ->
                 raise(
                     UnsupportedAsyncServiceException(

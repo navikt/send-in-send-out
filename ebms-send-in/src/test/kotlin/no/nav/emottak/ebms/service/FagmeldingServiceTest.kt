@@ -504,14 +504,17 @@ class FagmeldingServiceTest {
         trekkopplysningService: TrekkopplysningService = mockk(),
         syfoMeldingService: SyfoMeldingService = mockk(),
         legeMeldingService: LegeMeldingService = mockk()
-    ) = FagmeldingService.processRequestAsynchronously(
-        sendInRequest,
-        meterRegistry,
-        eventRegistrationService,
-        trekkopplysningService,
-        syfoMeldingService,
-        legeMeldingService
-    )
+    ) = runBlocking {
+        FagmeldingService.processRequestAsynchronously(
+            sendInRequest,
+            meterRegistry,
+            eventRegistrationService,
+            trekkopplysningService,
+            syfoMeldingService,
+            legeMeldingService,
+            helsemeldingClient = null
+        )
+    }
 
     private fun trekkopplysningRequest() = mockSendInRequest(
         "Trekkopplysning",

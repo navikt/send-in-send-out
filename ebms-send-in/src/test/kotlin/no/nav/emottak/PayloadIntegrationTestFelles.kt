@@ -17,6 +17,7 @@ import io.mockk.slot
 import io.mockk.verify
 import no.nav.emottak.auth.AZURE_AD_AUTH
 import no.nav.emottak.auth.AuthConfig
+import no.nav.emottak.helsemelding.HelsemeldingClient
 import no.nav.emottak.legemelding.LegeMeldingService
 import no.nav.emottak.sykmelding.SyfoMeldingService
 import no.nav.emottak.trekkopplysning.TrekkopplysningService
@@ -74,6 +75,7 @@ abstract class PayloadIntegrationTestFelles(
         trekkopplysningService: TrekkopplysningService = mockk(),
         syfoMeldingService: SyfoMeldingService = mockk(),
         legeMeldingService: LegeMeldingService = mockk(),
+        helsemeldingClient: HelsemeldingClient? = null,
         testBlock: suspend ApplicationTestBuilder.(eventRegistrationService: EventRegistrationService) -> T
     ) = testApplication {
         resourceScope {
@@ -89,7 +91,7 @@ abstract class PayloadIntegrationTestFelles(
             val meterRegistry = PrometheusMeterRegistry(PrometheusConfig.DEFAULT)
 
             application {
-                ebmsSendInModule(meterRegistry, eventRegistrationService, trekkopplysningService, syfoMeldingService, legeMeldingService)
+                ebmsSendInModule(meterRegistry, eventRegistrationService, trekkopplysningService, syfoMeldingService, legeMeldingService, helsemeldingClient)
             }
             testBlock(eventRegistrationService)
         }

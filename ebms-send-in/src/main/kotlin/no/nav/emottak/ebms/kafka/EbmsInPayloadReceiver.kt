@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import no.nav.emottak.config.Config
 import no.nav.emottak.ebms.route.mdcData
 import no.nav.emottak.ebms.service.FagmeldingService
+import no.nav.emottak.helsemelding.HelsemeldingClient
 import no.nav.emottak.legemelding.LegeMeldingService
 import no.nav.emottak.sykmelding.SyfoMeldingService
 import no.nav.emottak.trekkopplysning.TrekkopplysningService
@@ -37,7 +38,8 @@ fun CoroutineScope.launchEbmsInPayloadReceiver(
     prometheusMeterRegistry: PrometheusMeterRegistry,
     trekkopplysningService: TrekkopplysningService,
     syfoMeldingService: SyfoMeldingService,
-    legeMeldingService: LegeMeldingService
+    legeMeldingService: LegeMeldingService,
+    helsemeldingClient: HelsemeldingClient?
 ) {
     if (config.ebmsInPayloadReceiver.active) {
         launch(Dispatchers.IO) {
@@ -48,7 +50,8 @@ fun CoroutineScope.launchEbmsInPayloadReceiver(
                 prometheusMeterRegistry,
                 trekkopplysningService,
                 syfoMeldingService,
-                legeMeldingService
+                legeMeldingService,
+                helsemeldingClient
             )
         }
     }
@@ -61,7 +64,8 @@ private suspend fun startEbmsInPayloadReceiver(
     prometheusMeterRegistry: PrometheusMeterRegistry,
     trekkopplysningService: TrekkopplysningService,
     syfoMeldingService: SyfoMeldingService,
-    legeMeldingService: LegeMeldingService
+    legeMeldingService: LegeMeldingService,
+    helsemeldingClient: HelsemeldingClient?
 ) {
     log.info("Starting EbmsInPayload receiver on topic: {} with groupId: {} bootstrapServers: {} autoOffsetReset: Earliest", topic, kafka.groupId, kafka.bootstrapServers)
     val receiverSettings = ReceiverSettings<String, ByteArray>(
@@ -89,7 +93,7 @@ private suspend fun startEbmsInPayloadReceiver(
             )
             withContext(MDCContext(mapOf("record_key" to recordKey))) {
                 runCatching {
-                    processMessage(recordKey, record.value(), eventRegistrationService, prometheusMeterRegistry, trekkopplysningService, syfoMeldingService, legeMeldingService)
+                    processMessage(recordKey, record.value(), eventRegistrationService, prometheusMeterRegistry, trekkopplysningService, syfoMeldingService, legeMeldingService, helsemeldingClient)
                 }.onFailure {
                     if (it is CancellationException) throw it
                     log.error("Error processing EbmsInPayload message", it)
@@ -107,11 +111,11 @@ private suspend fun processMessage(
     prometheusMeterRegistry: PrometheusMeterRegistry,
     trekkopplysningService: TrekkopplysningService,
     syfoMeldingService: SyfoMeldingService,
-    legeMeldingService: LegeMeldingService
+    legeMeldingService: LegeMeldingService,
+    helsemeldingClient: HelsemeldingClient?
 ) {
     log.info("EbmsInPayload received asynchronously, processing message")
     val sendInRequest = LENIENT_JSON_PARSER.decodeFromString<SendInRequest>(payload.decodeToString())
-    log.debug("Inner Payload contents: ${sendInRequest.payload.decodeToString()}")
 
     val mdcData = mapOf(
         "record_key" to recordKey
@@ -124,7 +128,8 @@ private suspend fun processMessage(
             eventRegistrationService,
             trekkopplysningService,
             syfoMeldingService,
-            legeMeldingService
+            legeMeldingService,
+            helsemeldingClient
         ).fold(
             { error ->
                 log.error("EbmsInPayload ${sendInRequest.payloadId} async forwarding failed", error)

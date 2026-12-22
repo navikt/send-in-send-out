@@ -20,6 +20,8 @@ import no.nav.emottak.ebms.plugin.configureAuthentication
 import no.nav.emottak.ebms.plugin.configureContentNegotiation
 import no.nav.emottak.ebms.plugin.configureMetrics
 import no.nav.emottak.ebms.plugin.configureRoutes
+import no.nav.emottak.helsemelding.HelsemeldingClient
+import no.nav.emottak.helsemelding.helsemeldingHttpClient
 import no.nav.emottak.legemelding.LegeMeldingService
 import no.nav.emottak.sykmelding.SyfoMeldingService
 import no.nav.emottak.trekkopplysning.TrekkopplysningService
@@ -81,6 +83,17 @@ suspend fun ResourceScope.setupServer() {
     val legeMeldingService = LegeMeldingService(paleMq, meterRegistry = prometheusMeterRegistry)
     log.info("Set up Legemeldinger to use MQ config: $paleMq")
 
+    val helsemeldingConfig = config().helsemelding
+    val helsemeldingClient = if (helsemeldingConfig.endpoint.value.isNotBlank()) {
+        val httpClient = install(
+            acquire = { helsemeldingHttpClient(config().azureAuth, helsemeldingConfig.scope) },
+            release = { client, _ -> client.close() }
+        )
+        HelsemeldingClient(helsemeldingConfig.endpoint, httpClient)
+    } else {
+        null
+    }
+
     val outPayloadProducer = EbmsOutPayloadProducer(
         config().ebmsOutPayloadProducer.topic,
         config().kafka
@@ -88,7 +101,7 @@ suspend fun ResourceScope.setupServer() {
 
     if (getEnvVar(USE_ASYNC_IN_KEY, "false").fixEnvStringFromConfig().toBoolean()) {
         log.info("Set up to read asynchronous inbound messages from EbmsInPayload topic")
-        eventRegistrationScope.launchEbmsInPayloadReceiver(config(), eventRegistrationService, prometheusMeterRegistry, trekkopplysningService, syfoMeldingService, legeMeldingService)
+        eventRegistrationScope.launchEbmsInPayloadReceiver(config(), eventRegistrationService, prometheusMeterRegistry, trekkopplysningService, syfoMeldingService, legeMeldingService, helsemeldingClient)
     } else {
         log.warn("Asynchronous inbound messages turned OFF, will only receive synchronous calls")
     }
@@ -103,7 +116,7 @@ suspend fun ResourceScope.setupServer() {
         Netty,
         port = serverConfig.port.value,
         preWait = serverConfig.preWait,
-        module = { ebmsSendInModule(prometheusMeterRegistry, eventRegistrationService, trekkopplysningService, syfoMeldingService, legeMeldingService) }
+        module = { ebmsSendInModule(prometheusMeterRegistry, eventRegistrationService, trekkopplysningService, syfoMeldingService, legeMeldingService, helsemeldingClient) }
     )
 }
 
@@ -112,12 +125,13 @@ internal fun Application.ebmsSendInModule(
     eventRegistrationService: EventRegistrationService,
     trekkopplysningService: TrekkopplysningService,
     syfoMeldingService: SyfoMeldingService,
-    legeMeldingService: LegeMeldingService
+    legeMeldingService: LegeMeldingService,
+    helsemeldingClient: HelsemeldingClient?
 ) {
     configureMetrics(prometheusMeterRegistry)
     configureContentNegotiation()
     configureAuthentication()
-    configureRoutes(prometheusMeterRegistry, eventRegistrationService, trekkopplysningService, syfoMeldingService, legeMeldingService)
+    configureRoutes(prometheusMeterRegistry, eventRegistrationService, trekkopplysningService, syfoMeldingService, legeMeldingService, helsemeldingClient)
 }
 
 // Boolske verdier i ekstern NAIS config må/bør være tekst-strenger, ellers kan de ikke redigeres
